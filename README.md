@@ -132,7 +132,7 @@ uvicorn app.main:app
 
 ### Verified platforms
 
-Checked on 2026-12-14 for version 0.3.2. The CI results come from GitHub Actions on every push.
+Rows marked "GitHub Actions" were checked on 2026-12-22 with version 0.4.0. The other rows were checked on 2026-12-14 with version 0.3.2. CI runs on every push.
 
 | Platform | What was checked | Result |
 |---|---|---|
@@ -255,8 +255,6 @@ The AI client is tested against a mocked HTTP transport only; see limitations.
 - The MCP server supports stdio only. There is no hosted endpoint.
 - The MCP server was tested only with the official MCP Python SDK client, not with a commercial AI product.
 - The OpenAPI route needs a network path from the AI platform to your API. This project does not host one.
-- The multi-arch image workflow and the Windows and macOS CI jobs exist in the repository. Their results are not recorded here until they have run on GitHub.
-
 ## Roadmap
 
 - More registry connectors (national company registers, sanctions and PEP lists) behind the same evidence model.
