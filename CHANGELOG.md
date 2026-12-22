@@ -2,6 +2,15 @@
 
 Versioning follows Semantic Versioning. Each release lists what changed and what was verified.
 
+## 0.4.1 - 2026-12-22
+
+### Fixed
+- The API and the MCP server report the release version. Version 0.4.0 reported 0.3.3.
+
+### Changed
+- The Docker actions use their current major versions. Pull requests that change the image now build it without publishing.
+- The README drops outdated limitations.
+
 ## 0.4.0 - 2026-12-22
 
 ### Changed
