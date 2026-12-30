@@ -13,7 +13,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.logging_conf import setup_logging
 from app.models import User
-from app.routers import auth, entities, gleif, investigations, registry
+from app.routers import auth, entities, gleif, investigations, registry, taxid
 from app.security import hash_password
 
 log = logging.getLogger("app")
@@ -44,7 +44,7 @@ DESCRIPTION = (
     "Sign in with POST /api/auth/login, then send the returned token as 'Authorization: Bearer <token>'. "
     "Writes need the analyst or admin role. Report approval is a human step."
 )
-app = FastAPI(title="Verbatix Corporate Intelligence", version="0.4.2", description=DESCRIPTION, lifespan=lifespan)
+app = FastAPI(title="Verbatix Corporate Intelligence", version="0.5.0", description=DESCRIPTION, lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -71,6 +71,6 @@ def health():
     return {"status": "ok"}
 
 
-for r in (auth.router, entities.router, gleif.router, registry.router, investigations.router):
+for r in (auth.router, entities.router, gleif.router, registry.router, taxid.router, investigations.router):
     app.include_router(r)
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")

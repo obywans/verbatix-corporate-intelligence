@@ -51,8 +51,17 @@ Rules enforced in code and by tests:
 | GLEIF API | LEI records, parent relationships | No key | See the GLEIF terms of use |
 | CZ ARES (Ministerstvo financi), `ares.gov.cz` | Company by ICO, search by name | No key, no registration | Licence not verified. Rate limit: a third-party developer page that says it is not the official ARES (`ares.cz`) reports that the operator's terms allow limiting a user above 500 queries per minute, with no daily cap, and name repeated identical queries, many parallel automated queries and multi-IP circumvention as grounds. The official terms page could not be read (JavaScript page), so this is not verified |
 | PL KRS Open API (Ministerstwo Sprawiedliwosci), `api-krs.ms.gov.pl` | Current extract by KRS number only (no search by name) | No key | The dataset record on dane.gov.pl (published by the Ministerstwo Sprawiedliwosci, read through `api.dane.gov.pl` on 2026-12-14) says: "API nie wymaga tokenu i nie posiada limitów pobrań. Dane udostępniane są w domenie publicznej." (the API needs no token and has no download limits; the data is in the public domain). Its licence field reads CC0 1.0. The page `prs.ms.gov.pl/krs/openApi` could not be read (JavaScript page), so terms there are not verified |
+| BDNS, Base de Datos Nacional de Subvenciones (IGAE), `infosubvenciones.es` | Spain: public grants received, searched by beneficiary NIF (`nifCif`) | No key, JSON API `/bdnstrans/api/concesiones/busqueda` | The [legal notice](https://www.infosubvenciones.es/bdnstrans/GE/es/avisolegal) (read 2026-12-30) allows commercial and non-commercial reuse. You must name the source with the line "Origen de los datos: Intervención General de la Administración del Estado", give the date of the last update, keep the meaning of the data and not suggest that the IGAE supports your work. Personal data has stricter limits. The administration can restrict API access in case of abuse |
 
 Registry facts are shown as of the registry's own data date, which can be older than the day of the call. The connector sends one request at a time, with a generic User-Agent and a 25 second timeout. It does not retry. Check the terms of each register before you run bulk or scheduled ingestion. The connectors were not run against a Python 3.12 interpreter; CI uses 3.12.
+
+**Spain has no free official company-registry API.** The Registro Mercantil is a paid service, so this project has no Registro Mercantil connector. The Spanish source (`POST /api/investigations/{id}/ingest/tax-id`) works from the company tax id (CIF/NIF) instead: an offline checksum and the BDNS grants list. The checksum shows that the number is well formed, not that the company exists. BDNS withdraws a grant four calendar years after the year in which it was given, so a result with no grants does not prove that the company received none. The name you supply is stored as `unverified`.
+
+Natural persons (DNI, NIE, NIF types K, L, M) are refused with 422 before any query, and nothing is stored. The same applies to NIF types E and J (joint ownership and civil partnerships), because they can identify natural persons. Each report prints the source line that the BDNS terms ask for. This project is independent of the IGAE, which does not sponsor or support it.
+
+This project does not query EU VIES. The VIES terms limit the service to checking VAT numbers for trade between EU countries.
+
+**Manual path for Registro Mercantil data (Spain).** Buy a *nota simple* or an *informe* from the Registradores de Espana yourself, save the text PDF, and upload it with `POST /api/investigations/{id}/documents` (text PDF only; scans are rejected). Upload alone stores the text only. To use it as evidence, add an evidence item with `document_id` and the relevant `excerpt` (`POST /api/investigations/{id}/evidence`) and attach it to a claim. This project has not verified the prices or the terms of the Registradores, or if you can reuse their PDFs in a tool like this. Check them before you buy.
 
 Registry ingestion needs a registration number. GLEIF records carry it in `registeredAs`; for Polish companies that is the KRS number. Details in `docs/METHODOLOGY.md`.
 
@@ -186,6 +195,7 @@ Use `VERBATIX_API_TOKEN` instead of the email and password pair if you prefer a 
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | Optional first admin |
 | `GLEIF_BASE_URL` | Default `https://api.gleif.org/api/v1` |
 | `ARES_BASE_URL`, `KRS_BASE_URL` | Czech ARES and Polish KRS endpoints; defaults in `.env.example` |
+| `BDNS_BASE_URL` | Spanish BDNS API; default in `.env.example` |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Optional AI summary. Enabled only when both are set |
 | `LOG_LEVEL` | Default INFO. Logs are JSON, one object per line |
 
@@ -208,6 +218,8 @@ All routes except `/health` and `POST /api/auth/login` need `Authorization: Bear
 | `GET /api/gleif/search?name=` | Live GLEIF search, nothing stored |
 | `GET /api/registry/{country}/search?name=` | Live registry search (CZ only), nothing stored. Other supported countries answer 422 |
 | `POST /api/investigations/{id}/ingest/registry` | Body `{"country": "CZ", "registration_id": "00177041"}`; stores entity, evidence, claims, risk. Unsupported country: 422 |
+| `GET /api/tax-id/ES/validate?tax_id=` | Offline check of a Spanish company tax id (CIF checksum). Calls no service, stores nothing. DNI, NIE and NIF types K, L, M answer 422 |
+| `POST /api/investigations/{id}/ingest/tax-id` | Body `{"country": "ES", "tax_id": "A15075062", "name": "..."}`; BDNS grants, stored as evidence and claims. Natural person, partnership (types E, J) or bad checksum: 422. BDNS failure: 502, nothing stored |
 | `POST /api/investigations/{id}/ingest/gleif` | Body `{"lei": "..."}` or `{"name": "..."}`; stores entities, evidence, claims, ownership, risks |
 | `POST/GET /api/investigations/{id}/reports`, `GET /api/reports/{id}`, `GET /api/reports/{id}/html` | Generate and read reports |
 | `POST /api/reports/{id}/approve` | Human approval (analyst or admin) |
@@ -220,8 +232,8 @@ Tests run against a real PostgreSQL database and build the schema through the Al
 
 ```bash
 docker run -d --name oci-testdb -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=oci_test -p 5433:5432 postgres:16
-pytest -q                 # offline: GLEIF, ARES and KRS responses are recorded real payloads (tests/fixtures)
-pytest -m live            # calls the real GLEIF, ARES and KRS APIs
+pytest -q                 # offline: GLEIF, ARES, KRS and BDNS responses are recorded real payloads (tests/fixtures)
+pytest -m live            # calls the real GLEIF, ARES, KRS and BDNS APIs
 ruff check .
 ```
 
@@ -243,6 +255,7 @@ The AI client is tested against a mocked HTTP transport only; see limitations.
 
 - GLEIF covers entities that have an LEI. Most companies and nearly all natural persons are not in it. Ownership percentages are not available from GLEIF.
 - Company and person data beyond GLEIF and the CZ and PL registers must be entered manually or from documents. The registry connectors read company data only: no owners, no officers, no financials, and no sole traders (ARES natural-person legal forms are refused). The KRS extract carries no status field, so a Polish entity shows status unknown unless a winding-up section is present (see `docs/METHODOLOGY.md`).
+- Spain: no company-registry data (name, address, officers, status), because the Registro Mercantil is paid. BDNS lists public grants only. See "Sources" for the manual path with a *nota simple*.
 - Document extraction supports text-based PDF and UTF-8 text. Scanned PDFs are rejected (no OCR). Extracted text is stored but not yet analysed automatically.
 - Entity resolution loads all entity names into memory per search; fine for thousands of entities, not for millions.
 - The AI summary path was not exercised against the live provider in this repository's verification (no key was available). It is covered by mocked-transport tests only.

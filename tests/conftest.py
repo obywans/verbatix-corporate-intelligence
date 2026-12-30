@@ -18,9 +18,11 @@ from app.main import app
 from app.models import Base, User
 from app.routers.gleif import get_gleif_client
 from app.routers.registry import get_registries
+from app.routers.taxid import get_es_sources
 from app.security import create_token, hash_password
 from app.services.gleif import GleifClient
 from app.services.registry import CzAres, PlKrs
+from app.services.taxid import EsSources
 
 FIXTURES = Path(__file__).parent / "fixtures" / "gleif"
 REG_FIXTURES = Path(__file__).parent / "fixtures" / "registry"
@@ -80,10 +82,29 @@ def use_registries(transport: httpx.BaseTransport) -> None:
     app.dependency_overrides[get_registries] = lambda: {"CZ": CzAres("https://ares.test/rest", transport), "PL": PlKrs("https://krs.test/api/krs", transport)}
 
 
+def es_transport(bdns: dict[str, str] | None = None) -> httpx.MockTransport:
+    """Serves REAL recorded BDNS responses from tests/fixtures/registry.
+    bdns: nifCif -> raw JSON, other NIFs get the recorded empty page, as the real API does for a NIF without grants."""
+    def read(name):
+        return (REG_FIXTURES / name).read_text(encoding="utf-8")
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/concesiones/busqueda"):
+            nif = req.url.params.get("nifCif")
+            return httpx.Response(200, text=(bdns or {}).get(nif) or read("es_bdns_A28015865.json" if nif == "A28015865" else "es_bdns_empty_A15075062.json"))
+        return httpx.Response(404)
+    return httpx.MockTransport(handler)
+
+
+def use_es(transport: httpx.BaseTransport) -> None:
+    app.dependency_overrides[get_es_sources] = lambda: EsSources("https://bdns.test/api", transport)
+
+
 @pytest.fixture
 def client():
     app.dependency_overrides[get_gleif_client] = lambda: GleifClient(transport=fixture_transport())
     use_registries(registry_transport())
+    use_es(es_transport())
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

@@ -10,6 +10,7 @@ from app.deps import DB, CurrentUser, Writer, get_or_404
 from app.models import AuditLog, Claim, Document, Entity, Evidence, Investigation, Report, RiskSignal
 from app.routers.gleif import get_gleif_client
 from app.routers.registry import get_registries, pick
+from app.routers.taxid import get_es_sources
 from app.schemas import (
     AuditOut,
     ClaimIn,
@@ -25,9 +26,11 @@ from app.schemas import (
     ReportOut,
     RiskIn,
     RiskOut,
+    TaxIdIngestIn,
 )
 from app.services import gleif as gl
 from app.services import registry as rg
+from app.services import taxid as tx
 from app.services.audit import audit
 from app.services.documents import extract_text
 from app.services.report import generate
@@ -205,6 +208,12 @@ def ingest_gleif(inv_id: int, body: GleifIngestIn, db: DB, user: Writer, client:
 def ingest_registry(inv_id: int, body: RegistryIngestIn, db: DB, user: Writer, registries: Annotated[dict, Depends(get_registries)]):
     inv = _inv(db, inv_id)
     return rg.ingest(db, user, inv, pick(registries, body.country), body.registration_id)
+
+
+@router.post("/investigations/{inv_id}/ingest/tax-id")
+def ingest_tax_id(inv_id: int, body: TaxIdIngestIn, db: DB, user: Writer, src: Annotated[tx.EsSources, Depends(get_es_sources)]):
+    inv = _inv(db, inv_id)
+    return tx.ingest(db, user, inv, src, body.country, body.tax_id, body.name)
 
 
 # reports

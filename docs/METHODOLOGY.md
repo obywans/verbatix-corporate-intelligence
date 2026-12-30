@@ -1,6 +1,6 @@
 # Methodology
 
-How the application turns source data into the four claim statuses. The rules are the same for every source. This page covers the registry connectors (CZ ARES, PL KRS); GLEIF follows the same rules (see README, "Architecture").
+How the application turns source data into the four claim statuses. The rules are the same for every source. This page covers the registry connectors (CZ ARES, PL KRS) and the Spanish tax-id source (BDNS); GLEIF follows the same rules (see README, "Architecture").
 
 ## The four statuses
 
@@ -33,6 +33,24 @@ A registry status of dissolved or ceased creates a `registry_status` risk signal
 ## Personal data
 
 The KRS extract lists natural persons (board members with PESEL numbers). The adapter reads only the company block (name, legal form, address, dates) and stores no natural-person data. ARES also holds sole traders and other natural persons. The CZ adapter refuses a record whose legal-form code marks a natural person (codes 101 to 108, 424, 425, read from the ARES code list) with HTTP 422, stores nothing, and drops such candidates from name search. A company record carries no natural-person data in the fields used.
+
+## Spain: tax id and BDNS
+
+Spain has no free official company-registry API, so there is no registry connector for it. The source works from the company tax id (CIF/NIF).
+
+| Status | Spanish fact |
+|---|---|
+| `verified` | BDNS grants: count, total, date range, most recent grant, level of government. Each claim points at the evidence of the call (API URL, `retrieved_at`, date of the newest record read). |
+| `missing` | BDNS returns no grant for the NIF. The claim says that none were found and that this does not prove that none exist. |
+| `inference` | The same rule as the registries: a similar name without a matching key is not merged and gets an inference claim. |
+| `unverified` | The company name that the user supplied. BDNS is not used to confirm it. |
+
+- Offline check first: the CIF control character is computed (digit only for types A, B, E, H; letter only for N, P, Q, R, S, W; either for the others). A correct control character does not prove that the company exists, so it creates no claim.
+- DNI, NIE and NIF types K, L, M are natural persons: HTTP 422, no query, nothing stored. NIF types E and J (joint ownership and civil partnerships) get the same answer, because they can identify natural persons and the BDNS terms restrict the reuse of personal data. A failed checksum is also 422.
+- BDNS errors (a timeout, an HTTP error, an unreadable answer) give HTTP 502. The source is read before anything is written, so a 502 leaves no partial data.
+- BDNS is queried with `nifCif`. The API ignores query parameters it does not know and then returns all records, so the adapter keeps only records whose beneficiary starts with the queried NIF. Amounts are stored as published; the response does not state a currency. At most 5 pages of 50 records are read. If BDNS holds more, the claim says that the totals cover only the records read.
+- Reuse terms: the evidence name holds the line "Origen de los datos: Intervención General de la Administración del Estado", so every report prints it. The data date of the evidence is the newest `fechaAlta` among the records read.
+- Identity: the key is `ES:<NIF>`. GLEIF ingestion sets it for a Spanish entity only when `registeredAs` is a valid company NIF; then both sources attach to one entity. Otherwise a separate entity is created.
 
 ## What the registry facts do not cover
 

@@ -2,6 +2,21 @@
 
 Versioning follows Semantic Versioning. Each release lists what changed and what was verified.
 
+## 0.5.0 - 2026-12-30
+
+### Added
+- Spain: public grants of a company, read from the BDNS by tax id (NIF). Use `POST /api/investigations/{id}/ingest/tax-id` with `{"country": "ES", "tax_id": "...", "name": "..."}`. The grants become `verified` claims with their evidence. If there are none, the claim is `missing` and says that this is not proof.
+- `GET /api/tax-id/ES/validate?tax_id=` checks the control character of a Spanish company tax id. It calls no service and stores nothing.
+- GLEIF ingestion recognises the tax id of a Spanish company, so both sources attach to the same entity.
+- Setting `BDNS_BASE_URL`.
+
+### Privacy and terms
+- Natural persons and NIF types E and J are refused before any query, and nothing is stored.
+- Each report prints the source line and the data date that the BDNS terms ask for.
+
+### Verified
+- See `docs/VERIFICATION.md`, section "Spain: BDNS (2026-12-30)".
+
 ## 0.4.2 - 2026-12-30
 
 ### Changed
