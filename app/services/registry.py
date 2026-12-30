@@ -202,6 +202,10 @@ def build_registries() -> dict[str, Registry]:
 
 def registration_key(country: str | None, raw: str | None) -> str | None:
     """'CZ:00177041'. None for countries without an adapter: their ids (for example a register number without its court) are not unique."""
+    if (country or "").upper() == "ES":  # Spain: the company tax id (CIF) is the key; natural-person ids give None
+        from app.services.taxid import check_tax_id  # local: taxid imports this module
+        c = check_tax_id(raw or "")
+        return f"ES:{c.tax_id}" if c.kind == "cif" and c.valid else None
     cls = REGISTRIES.get((country or "").upper())
     if not cls or not raw:
         return None

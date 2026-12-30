@@ -976,3 +976,17 @@ Update (2026-12-14, 20:56): GitHub Actions run 49383773082 on tag `v0.3.1` (http
 Update (2026-12-14, 22:05): macOS 26 on arm64 removed from the CI matrix because of repeated runner cancellations. Its last result in this section is the one that counts.
 
 Update (2026-12-14, 22:30): macOS 15 on arm64 moved to a weekly workflow, `.github/workflows/macos-arm-weekly.yml`. On push, GitHub cancelled that job again for lack of runners (run for commit 1713a3c; no code error).
+
+## Spain: BDNS (2026-12-30)
+
+Run on macOS (arm64), Python 3.12.13, PostgreSQL 16.2.
+
+- `ruff check .`: no findings.
+- `pytest -q` (offline): 135 passed, 7 deselected.
+- `pytest -m live tests/test_live_es.py` (real BDNS service): 2 passed.
+- `python scripts/smoke.py`: `ok: 29 API paths, 12 MCP tools`.
+- Recorded fixtures (2026-12-14): BDNS for A28015865 (9 grants) and A15075062 (no grants). They hold company beneficiaries only. On 2026-12-30 the real service also returned 9 grants for A28015865.
+- The BDNS filter is `nifCif`. The API ignored the other names tried (`nif`, `cif`, `nifBeneficiario`, `identificador`) and returned all records. For this reason the adapter also checks the beneficiary of each record.
+- The legal notice of the BDNS was read in full on 2026-12-30. A test checks that the report prints the source line and the data date.
+
+Not verified: a company with more than 250 grants against the real service, and the web page of the application (it has no form for this source; use the API).

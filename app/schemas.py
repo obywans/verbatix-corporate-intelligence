@@ -195,6 +195,12 @@ class RegistryIngestIn(BaseModel):
     registration_id: str = Field(min_length=1, max_length=50)
 
 
+class TaxIdIngestIn(BaseModel):
+    country: str = Field(min_length=2, max_length=2)
+    tax_id: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=300)
+
+
 class ReportOut(Out):
     id: int
     investigation_id: int
