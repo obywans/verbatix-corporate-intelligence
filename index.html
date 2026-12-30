@@ -86,9 +86,19 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <td>No key</td>
 <td>The dataset record on dane.gov.pl (published by the Ministerstwo Sprawiedliwosci, read through <code>api.dane.gov.pl</code> on 2026-12-14) says: "API nie wymaga tokenu i nie posiada limitów pobrań. Dane udostępniane są w domenie publicznej." (the API needs no token and has no download limits; the data is in the public domain). Its licence field reads CC0 1.0. The page <code>prs.ms.gov.pl/krs/openApi</code> could not be read (JavaScript page), so terms there are not verified</td>
 </tr>
+<tr>
+<td>BDNS, Base de Datos Nacional de Subvenciones (IGAE), <code>infosubvenciones.es</code></td>
+<td>Spain: public grants received, searched by beneficiary NIF (<code>nifCif</code>)</td>
+<td>No key, JSON API <code>/bdnstrans/api/concesiones/busqueda</code></td>
+<td>The <a href="https://www.infosubvenciones.es/bdnstrans/GE/es/avisolegal">legal notice</a> (read 2026-12-30) allows commercial and non-commercial reuse. You must name the source with the line "Origen de los datos: Intervención General de la Administración del Estado", give the date of the last update, keep the meaning of the data and not suggest that the IGAE supports your work. Personal data has stricter limits. The administration can restrict API access in case of abuse</td>
+</tr>
 </tbody>
 </table>
 <p>Registry facts are shown as of the registry's own data date, which can be older than the day of the call. The connector sends one request at a time, with a generic User-Agent and a 25 second timeout. It does not retry. Check the terms of each register before you run bulk or scheduled ingestion. The connectors were not run against a Python 3.12 interpreter; CI uses 3.12.</p>
+<p><strong>Spain has no free official company-registry API.</strong> The Registro Mercantil is a paid service, so this project has no Registro Mercantil connector. The Spanish source (<code>POST /api/investigations/{id}/ingest/tax-id</code>) works from the company tax id (CIF/NIF) instead: an offline checksum and the BDNS grants list. The checksum shows that the number is well formed, not that the company exists. BDNS withdraws a grant four calendar years after the year in which it was given, so a result with no grants does not prove that the company received none. The name you supply is stored as <code>unverified</code>.</p>
+<p>Natural persons (DNI, NIE, NIF types K, L, M) are refused with 422 before any query, and nothing is stored. The same applies to NIF types E and J (joint ownership and civil partnerships), because they can identify natural persons. Each report prints the source line that the BDNS terms ask for. This project is independent of the IGAE, which does not sponsor or support it.</p>
+<p>This project does not query EU VIES. The VIES terms limit the service to checking VAT numbers for trade between EU countries.</p>
+<p><strong>Manual path for Registro Mercantil data (Spain).</strong> Buy a <em>nota simple</em> or an <em>informe</em> from the Registradores de Espana yourself, save the text PDF, and upload it with <code>POST /api/investigations/{id}/documents</code> (text PDF only; scans are rejected). Upload alone stores the text only. To use it as evidence, add an evidence item with <code>document_id</code> and the relevant <code>excerpt</code> (<code>POST /api/investigations/{id}/evidence</code>) and attach it to a claim. This project has not verified the prices or the terms of the Registradores, or if you can reuse their PDFs in a tool like this. Check them before you buy.</p>
 <p>Registry ingestion needs a registration number. GLEIF records carry it in <code>registeredAs</code>; for Polish companies that is the KRS number. Details in <code>docs/METHODOLOGY.md</code>.</p>
 <h2 id="install-and-run-locally">Install and run locally</h2>
 <p>Requirements: Python 3.12+, a PostgreSQL 16 database.</p>
@@ -240,6 +250,10 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <td>Czech ARES and Polish KRS endpoints; defaults in <code>.env.example</code></td>
 </tr>
 <tr>
+<td><code>BDNS_BASE_URL</code></td>
+<td>Spanish BDNS API; default in <code>.env.example</code></td>
+</tr>
+<tr>
 <td><code>ANTHROPIC_API_KEY</code>, <code>ANTHROPIC_MODEL</code></td>
 <td>Optional AI summary. Enabled only when both are set</td>
 </tr>
@@ -312,6 +326,14 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <td>Body <code>{"country": "CZ", "registration_id": "00177041"}</code>; stores entity, evidence, claims, risk. Unsupported country: 422</td>
 </tr>
 <tr>
+<td><code>GET /api/tax-id/ES/validate?tax_id=</code></td>
+<td>Offline check of a Spanish company tax id (CIF checksum). Calls no service, stores nothing. DNI, NIE and NIF types K, L, M answer 422</td>
+</tr>
+<tr>
+<td><code>POST /api/investigations/{id}/ingest/tax-id</code></td>
+<td>Body <code>{"country": "ES", "tax_id": "A15075062", "name": "..."}</code>; BDNS grants, stored as evidence and claims. Natural person, partnership (types E, J) or bad checksum: 422. BDNS failure: 502, nothing stored</td>
+</tr>
+<tr>
 <td><code>POST /api/investigations/{id}/ingest/gleif</code></td>
 <td>Body <code>{"lei": "..."}</code> or <code>{"name": "..."}</code>; stores entities, evidence, claims, ownership, risks</td>
 </tr>
@@ -329,8 +351,8 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <h2 id="tests">Tests</h2>
 <p>Tests run against a real PostgreSQL database and build the schema through the Alembic migrations.</p>
 <div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">-d</span> <span class="at">--name</span> oci-testdb <span class="at">-e</span> POSTGRES_USER=test <span class="at">-e</span> POSTGRES_PASSWORD=test <span class="at">-e</span> POSTGRES_DB=oci_test <span class="at">-p</span> 5433:5432 postgres:16</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pytest</span> <span class="at">-q</span>                 <span class="co"># offline: GLEIF, ARES and KRS responses are recorded real payloads (tests/fixtures)</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pytest</span> <span class="at">-m</span> live            <span class="co"># calls the real GLEIF, ARES and KRS APIs</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pytest</span> <span class="at">-q</span>                 <span class="co"># offline: GLEIF, ARES, KRS and BDNS responses are recorded real payloads (tests/fixtures)</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pytest</span> <span class="at">-m</span> live            <span class="co"># calls the real GLEIF, ARES, KRS and BDNS APIs</span></span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ruff</span> check .</span></code></pre></div>
 <p><code>DATABASE_URL</code> defaults to the container above when unset. The CI workflow (<code>.github/workflows/ci.yml</code>) runs ruff and pytest against a PostgreSQL service container on Ubuntu 24.04 (x86_64 and arm64). It runs ruff plus a database-free smoke test (<code>scripts/smoke.py</code>) on Ubuntu (22.04, 24.04, 26.04, and 24.04 on arm64), Windows Server (2022, 2025) and macOS 15 on Intel. A separate workflow (<code>.github/workflows/macos-arm-weekly.yml</code>) runs the same check on macOS 15 on arm64 once a week.</p>
 <p>The AI client is tested against a mocked HTTP transport only; see limitations.</p>
@@ -348,6 +370,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <ul>
 <li><p>GLEIF covers entities that have an LEI. Most companies and nearly all natural persons are not in it. Ownership percentages are not available from GLEIF.</p></li>
 <li><p>Company and person data beyond GLEIF and the CZ and PL registers must be entered manually or from documents. The registry connectors read company data only: no owners, no officers, no financials, and no sole traders (ARES natural-person legal forms are refused). The KRS extract carries no status field, so a Polish entity shows status unknown unless a winding-up section is present (see <code>docs/METHODOLOGY.md</code>).</p></li>
+<li><p>Spain: no company-registry data (name, address, officers, status), because the Registro Mercantil is paid. BDNS lists public grants only. See "Sources" for the manual path with a <em>nota simple</em>.</p></li>
 <li><p>Document extraction supports text-based PDF and UTF-8 text. Scanned PDFs are rejected (no OCR). Extracted text is stored but not yet analysed automatically.</p></li>
 <li><p>Entity resolution loads all entity names into memory per search; fine for thousands of entities, not for millions.</p></li>
 <li><p>The AI summary path was not exercised against the live provider in this repository's verification (no key was available). It is covered by mocked-transport tests only.</p></li>
