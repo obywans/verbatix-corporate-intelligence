@@ -2,9 +2,11 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Verbatix Corporate Intelligence | obywans</title>
 <meta name="description" content="Corporate intelligence and due diligence platform: entity records, ownership links, evidence-backed claims and risks, GLEIF ingestion, human-approved reports.">
+<link rel="canonical" href="https://obywans.github.io/verbatix-corporate-intelligence/"><link rel="icon" href="https://obywans.github.io/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:url" content="https://obywans.github.io/verbatix-corporate-intelligence/"><meta property="og:image" content="https://obywans.github.io/img/verbatix-corporate-intelligence.jpg">
 <meta property="og:title" content="Verbatix Corporate Intelligence"><meta property="og:description" content="Corporate intelligence and due diligence platform: entity records, ownership links, evidence-backed claims and risks, GLEIF ingestion, human-approved reports.">
 <style>
-:root{--bg:#f7f8fa;--card:#fff;--ink:#1d2733;--mut:#5b6b7b;--acc:#1f6feb;--line:#dde3ea;--code:#eef1f5}
+:root{--bg:#f7f8fa;--card:#fff;--ink:#1d2733;--mut:#5b6b7b;--acc:#1a5fd0;--line:#dde3ea;--code:#eef1f5}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212e;--ink:#e6edf3;--mut:#9fb0c0;--acc:#58a6ff;--line:#26384a;--code:#0b121b}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
 font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
@@ -13,12 +15,13 @@ a{color:var(--acc)}header{background:linear-gradient(135deg,#0f2b46,#1f4e79);col
 .btn{display:inline-block;margin:0 10px 10px 0;padding:10px 18px;border-radius:6px;background:#fff;color:#0f2b46;text-decoration:none;font-weight:600}
 .btn.alt{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}
 main{padding:28px 20px 40px}article{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 28px 24px}
+article{overflow-wrap:anywhere}pre,table{overflow-wrap:normal}
 article img{max-width:100%;height:auto}pre,code{background:var(--code);border-radius:4px}
 code{padding:2px 5px;font-size:.92em}pre{padding:14px;overflow:auto}pre code{padding:0}
-table{border-collapse:collapse;display:block;overflow:auto;max-width:100%}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.scroll{overflow:auto;max-width:100%;margin:1em 0}table{border-collapse:collapse}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left}
 h2,h3{margin-top:1.8em}blockquote{margin:1em 0;padding:.2em 1em;border-left:4px solid var(--acc);color:var(--mut)}
 footer{max-width:860px;margin:0 auto;padding:0 20px 40px;color:var(--mut);font-size:.9rem}
-a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
+a:focus-visible,pre:focus-visible,.scroll:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 </style></head><body>
 <header><div class="wrap"><h1 class="t">Verbatix Corporate Intelligence</h1><p class="tag">Corporate intelligence and due diligence platform: entity records, ownership links, evidence-backed claims and risks, GLEIF ingestion, human-approved reports.</p>
 <a class="btn" href="https://github.com/obywans/verbatix-corporate-intelligence">View on GitHub</a><a class="btn alt" href="https://github.com/obywans/verbatix-corporate-intelligence/releases/latest">Latest release</a>
@@ -35,18 +38,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <p><strong>Can I use it?</strong> No. It is a server program for professionals. Look at the pictures to see how it works.</p>
 <p>New to these words? A short glossary (repository, open source, plugin, Docker and more) is on <a href="https://obywans.github.io/">https://obywans.github.io/</a></p>
 <h2 id="architecture">Architecture</h2>
-<pre class="mermaid"><code>flowchart LR
-    UI[Browser UI&lt;br/&gt;HTML + vanilla JS] --&gt;|JWT bearer| API
-    subgraph API[FastAPI app]
-      AUTH[Auth + roles&lt;br/&gt;admin / analyst / viewer]
-      ROUTES[REST routers]
-      SVC[Services:&lt;br/&gt;entity resolution, GLEIF ingest,&lt;br/&gt;document extraction, report builder, optional AI]
-    end
-    ROUTES --&gt; SVC
-    SVC --&gt;|SQLAlchemy 2| PG[(PostgreSQL 16)]
-    SVC --&gt;|HTTPS| GLEIF[(GLEIF API)]
-    SVC -.-&gt;|only if configured| LLM[(Anthropic API)]
-    MIG[Alembic migrations] --&gt; PG</code></pre>
+<p><a href="https://github.com/obywans/verbatix-corporate-intelligence#readme">See the diagram on GitHub</a></p>
 <p>Data model: <code>Entity</code> (company or person) - <code>Ownership</code> (owner, owned, percentage, as-of date, type, evidence) - <code>Investigation</code> - <code>Claim</code> (status: verified, unverified, inference, missing) - <code>Evidence</code> (source, reference, retrieved_at, data_date, excerpt) - <code>RiskSignal</code> (needs at least one evidence) - <code>Document</code> (extracted text) - <code>Report</code> (draft or approved) - <code>AuditLog</code>.</p>
 <p>Rules enforced in code and by tests:</p>
 <ul>
@@ -58,7 +50,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <li>Approving a report (<code>approve_report</code>) is limited to the analyst and admin roles and is written to the audit log.</li>
 </ul>
 <h2 id="sources">Sources</h2>
-<table>
+<div class="scroll"><table>
 <thead>
 <tr>
 <th>Source</th>
@@ -93,7 +85,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <td>The <a href="https://www.infosubvenciones.es/bdnstrans/GE/es/avisolegal">legal notice</a> (read 2026-12-30) allows commercial and non-commercial reuse. You must name the source with the line "Origen de los datos: Intervención General de la Administración del Estado", give the date of the last update, keep the meaning of the data and not suggest that the IGAE supports your work. Personal data has stricter limits. The administration can restrict API access in case of abuse</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Registry facts are shown as of the registry's own data date, which can be older than the day of the call. The connector sends one request at a time, with a generic User-Agent and a 25 second timeout. It does not retry. Check the terms of each register before you run bulk or scheduled ingestion. The connectors were not run against a Python 3.12 interpreter; CI uses 3.12.</p>
 <p><strong>Spain has no free official company-registry API.</strong> The Registro Mercantil is a paid service, so this project has no Registro Mercantil connector. The Spanish source (<code>POST /api/investigations/{id}/ingest/tax-id</code>) works from the company tax id (CIF/NIF) instead: an offline checksum and the BDNS grants list. The checksum shows that the number is well formed, not that the company exists. BDNS withdraws a grant four calendar years after the year in which it was given, so a result with no grants does not prove that the company received none. The name you supply is stored as <code>unverified</code>.</p>
 <p>Natural persons (DNI, NIE, NIF types K, L, M) are refused with 422 before any query, and nothing is stored. The same applies to NIF types E and J (joint ownership and civil partnerships), because they can identify natural persons. Each report prints the source line that the BDNS terms ask for. This project is independent of the IGAE, which does not sponsor or support it.</p>
@@ -139,7 +131,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>uvicorn app<span class="op">.</span><span class="fu">main</span><span class="op">:</span>app</span></code></pre></div>
 <h3 id="verified-platforms">Verified platforms</h3>
 <p>Rows marked "GitHub Actions" were checked on 2026-12-22 with version 0.4.0. The other rows were checked on 2026-12-14 with version 0.3.2. CI runs on every push.</p>
-<table>
+<div class="scroll"><table>
 <thead>
 <tr>
 <th>Platform</th>
@@ -189,7 +181,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <td>Pass</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Not verified:</p>
 <ul>
 <li>Windows 11 on arm64. <code>psycopg[binary]</code> has no wheel for Windows on arm64, so the install fails. It is not in CI.</li>
@@ -217,7 +209,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
 <p>Use <code>VERBATIX_API_TOKEN</code> instead of the email and password pair if you prefer a token. The server has 12 tools: search, read, GLEIF search, GLEIF ingestion, create investigation and generate draft report.</p>
 <h2 id="configuration">Configuration</h2>
-<table>
+<div class="scroll"><table>
 <thead>
 <tr>
 <th>Variable</th>
@@ -262,10 +254,10 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <td>Default INFO. Logs are JSON, one object per line</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <h2 id="api">API</h2>
 <p>All routes except <code>/health</code> and <code>POST /api/auth/login</code> need <code>Authorization: Bearer &lt;token&gt;</code>. Writes need the analyst or admin role. User management needs admin. Interactive docs are at <code>/docs</code>.</p>
-<table>
+<div class="scroll"><table>
 <thead>
 <tr>
 <th>Method and path</th>
@@ -346,7 +338,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <td>Human approval (analyst or admin)</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Ingestion by name accepts a result only when the fuzzy match against GLEIF legal names scores 90 or more; otherwise it returns 404 with candidate LEIs.</p>
 <h2 id="tests">Tests</h2>
 <p>Tests run against a real PostgreSQL database and build the schema through the Alembic migrations.</p>
@@ -399,4 +391,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <footer>Licence: MIT License. Source and issues:
 <a href="https://github.com/obywans/verbatix-corporate-intelligence">github.com/obywans/verbatix-corporate-intelligence</a>.
 Published by <a href="https://github.com/obywans">obywans</a>.</footer>
+<script>function stops(){document.querySelectorAll("pre,.scroll").forEach(function(e){
+if(e.scrollWidth>e.clientWidth)e.tabIndex=0;else e.removeAttribute("tabindex")})}
+stops();addEventListener("resize",stops);addEventListener("load",stops)</script>
 </body></html>
